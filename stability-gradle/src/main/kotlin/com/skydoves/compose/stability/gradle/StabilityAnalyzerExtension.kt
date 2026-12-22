@@ -293,12 +293,12 @@ public abstract class StabilityValidationConfig @Inject constructor(
   /**
    * When true, only composables with a stability issue are included in the baseline file: those
    * with at least one unstable parameter, plus those the compiler could not make skippable or
-   * restartable. This reduces baseline file size in large projects and lets you focus on fixing
-   * stability issues.
+   * restartable. A composable that returns a value is never restartable or skippable, so it is only
+   * included when it has an unstable parameter. This reduces baseline file size in large projects
+   * and lets you focus on fixing stability issues.
    *
-   * Pair this with [ignoreNonRegressiveChanges]. The entries dropped here are absent from the
-   * baseline, and without that option `stabilityCheck` reports every composable missing from the
-   * baseline as a new one.
+   * `stabilityCheck` applies the same filter, so a composable without a stability issue is not
+   * reported as new just because the baseline left it out.
    *
    * Default: false
    */

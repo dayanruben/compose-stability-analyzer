@@ -13,6 +13,8 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+import org.jetbrains.kotlin.buildtools.api.ExperimentalBuildToolsApi
+import org.jetbrains.kotlin.gradle.ExperimentalKotlinGradlePluginApi
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
@@ -30,13 +32,23 @@ val stabilityRuntime = project(":stability-runtime")
 
 kotlin {
   explicitApi()
+  // Compiled by Kotlin 2.4.20, not the 2.5.0 the rest of the build uses. 2.5.0 dropped language
+  // version 2.0, and the 2.2 metadata it writes cannot be read by the Kotlin 2.0.21 that Gradle
+  // 8.14 embeds, so a buildSrc or build-logic plugin referencing these types would stop compiling
+  // there. 2.4.20 still targets 2.0 and reads the 2.5.0 Kotlin Gradle Plugin API it compiles
+  // against. Remove once Gradle 9 is the minimum.
+  @OptIn(ExperimentalKotlinGradlePluginApi::class, ExperimentalBuildToolsApi::class)
+  compilerVersion.set(libs.versions.kotlinGradlePluginCompiler)
 }
 
 pluginDevKit {
-  compilerPlugin(project(":stability-compiler"))
-  companionLibrary(
-    "${project.property("GROUP")}:${stabilityRuntime.property("POM_ARTIFACT_ID")}:${project.property("VERSION_NAME")}",
-  )
+  // Coordinates, not project(":..."): DevKit names a project dependency after the Gradle project
+  // (stability-compiler), but the modules publish under their POM_ARTIFACT_ID
+  // (compose-stability-compiler), so consumers could not resolve what the plugin requested. The
+  // project overload of companionLibrary also wires :stability-runtime:installForFunctionalTest,
+  // which does not exist. PluginCoordinatesTest keeps these in sync with gradle.properties.
+  compilerPlugin("$group:compose-stability-compiler:$version")
+  companionLibrary("$group:compose-stability-runtime:$version")
   pluginPackage = "com.skydoves.compose.stability.compiler"
 }
 
